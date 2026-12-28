@@ -17,6 +17,25 @@ function secao(conteudo, titulo, itens, vazio) {
   conteudo.append(bloco);
 }
 
+const padraoWiki = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+
+function textoWiki(destino, texto, perfilId) {
+  let cursor = 0;
+  for (const trecho of texto.matchAll(padraoWiki)) {
+    destino.append(texto.slice(cursor, trecho.index));
+    const pessoa = porId.get(trecho[1]);
+    const rotulo = trecho[2] ?? pessoa?.nome ?? trecho[1];
+    destino.append(pessoa && pessoa.id !== perfilId ? linkPara(rotulo, paginaPessoa(pessoa.id)) : rotulo);
+    cursor = trecho.index + trecho[0].length;
+  }
+  destino.append(texto.slice(cursor));
+}
+
+function linksDePessoas(ids, exceto) {
+  return [...new Set(ids)].filter(id => id !== exceto && porId.has(id))
+    .map(id => linkPara(porId.get(id).nome, paginaPessoa(id)));
+}
+
 function perfil(conteudo, pessoa) {
   conteudo.append(linkPara("← Voltar à árvore", "index.html", "back"));
   if (!pessoa) {
@@ -59,7 +78,9 @@ function perfil(conteudo, pessoa) {
   }
   if (pessoa.historia) {
     const sobre = elemento("section", "", "detail-section");
-    sobre.append(elemento("h2", "Sobre"), elemento("p", pessoa.historia));
+    const biografia = elemento("p", "");
+    textoWiki(biografia, pessoa.historia, pessoa.id);
+    sobre.append(elemento("h2", "Sobre"), biografia);
     conteudo.append(sobre);
   }
   for (const [titulo, registros] of [["Formação", pessoa.formacao], ["Trajetória profissional", pessoa.carreira]]) {
@@ -102,6 +123,13 @@ function perfil(conteudo, pessoa) {
     const links = conexoes.map(outro).filter(Boolean).map(p => linkPara(p.nome, paginaPessoa(p.id)));
     if (links.length) secao(conteudo, titulo, links);
   }
+  const pais = filiacoes.filter(v => v.para === pessoa.id).map(v => v.de);
+  const ancestrais = vinculos.filter(v => v.tipo === "filiacao" && pais.includes(v.para)).map(v => v.de);
+  const irmaos = vinculos.filter(v => v.tipo === "filiacao" && pais.includes(v.de)).map(v => v.para);
+  for (const [titulo, ids] of [["Irmãos", irmaos], ["Avós", ancestrais]]) {
+    const links = linksDePessoas(ids, pessoa.id);
+    if (links.length) secao(conteudo, titulo, links);
+  }
   const animais = relacionados.filter(v => v.tipo === "cuidado" && v.de === pessoa.id);
   const tutores = relacionados.filter(v => v.tipo === "cuidado" && v.para === pessoa.id);
   for (const [titulo, conexoes] of [["Animais de estimação", animais], ["Tutores", tutores]]) {
@@ -109,14 +137,17 @@ function perfil(conteudo, pessoa) {
     if (links.length) secao(conteudo, titulo, links);
   }
   const relacoes = relacionados.filter(v => v.tipo === "relacionamento" && outro(v));
-  if (pessoa.categoria !== "pet") mostrarRelacionamentos(conteudo, relacoes, outro);
+  if (pessoa.categoria !== "pet") mostrarRelacionamentos(conteudo, relacoes, outro, pessoa.id);
+  const mencoes = pessoas.filter(p => [...(p.historia ?? "").matchAll(padraoWiki)].some(trecho => trecho[1] === pessoa.id));
+  const backlinks = linksDePessoas(mencoes.map(p => p.id), pessoa.id);
+  if (backlinks.length) secao(conteudo, "Mencionado em", backlinks);
   const participacoes = eventos.filter(evento => evento.participantes.includes(pessoa.id));
   if (pessoa.categoria !== "pet" || participacoes.length) {
     secao(conteudo, "Eventos", participacoes.map(evento => linkPara(evento.titulo, paginaEvento(evento))), "Nenhuma participação registrada.");
   }
 }
 
-function mostrarRelacionamentos(conteudo, relacoes, outro) {
+function mostrarRelacionamentos(conteudo, relacoes, outro, perfilId) {
   for (const [estado, titulo, vazio] of [
     ["atual", "Relacionamentos atuais", "Nenhum relacionamento atual registrado."],
     ["encerrado", "Histórico de relacionamentos", "Nenhum relacionamento passado registrado."]
@@ -130,6 +161,17 @@ function mostrarRelacionamentos(conteudo, relacoes, outro) {
         const periodo = [v.inicio && "Início " + v.inicio, v.fim && "Fim " + v.fim].filter(Boolean).join(" · ");
         dados.append(elemento("span", periodo, "entry-meta"));
       }
+      if (v.marcos?.length) {
+        const linhaDoTempo = elemento("ol", "", "entry-timeline");
+        for (const marco of v.marcos) {
+          const item = elemento("li", "");
+          item.append(elemento("strong", marco.quando), " · ");
+          textoWiki(item, marco.texto, perfilId);
+          linhaDoTempo.append(item);
+        }
+        dados.append(linhaDoTempo);
+      }
+      if (v.aniversario) dados.append(elemento("span", "Aniversário de namoro · " + v.aniversario, "entry-meta"));
       return dados;
     });
     secao(conteudo, titulo, itens, vazio);
@@ -213,3 +255,4 @@ else if (paginaGaleria) {
   if (fotos.length) galeria(paginaGaleria, fotos);
   else paginaGaleria.append(elemento("p", "Nenhuma foto cadastrada."));
 } else paginaEventos(document.querySelector("#eventos"));
+

@@ -21,6 +21,7 @@ const pessoas = [
     "nascimento": "7 de outubro de 2000",
     "naturalidade": "Manaus, Amazonas",
     "nacionalidade": "Brasileiro",
+    "historia": "Gustavo é noivo de [[darla]].",
     "retrato": "fotos/gustavo.jpg",
     "formacao": [
       {
@@ -59,6 +60,12 @@ const pessoas = [
         "url": "https://github.com/GustavoCunhaLacerda"
       }
     ]
+  },
+  {
+    "id": "darla",
+    "nome": "Darla",
+    "geracao": 2,
+    "historia": "Darla é noiva de [[voce|Gustavo]]."
   }
 ];
 
@@ -81,8 +88,6 @@ const gruposDeFiliacao = [
   }
 ];
 
-const relacionamentos = [];
-
 const cuidados = [];
 
 const vinculos = [
@@ -95,6 +100,28 @@ const vinculos = [
     "tipo": "filiacao",
     "de": "exemplo-adulto",
     "para": "exemplo-jovem"
+  },
+  {
+    "tipo": "relacionamento",
+    "de": "voce",
+    "para": "darla",
+    "estado": "atual",
+    "descricao": "Noivado",
+    "marcos": [
+      {
+        "quando": "2019",
+        "texto": "Se conheceram."
+      },
+      {
+        "quando": "29 de outubro de 2022",
+        "texto": "[[voce|Gustavo]] pediu [[darla|Darla]] em namoro."
+      },
+      {
+        "quando": "2025",
+        "texto": "[[darla|Darla]] pediu [[voce|Gustavo]] em noivado."
+      }
+    ],
+    "aniversario": "29 de outubro"
   }
 ];
 
@@ -143,6 +170,31 @@ const fotos = [
     "arquivo": "fotos/gustavo.jpg",
     "descricao": "Retrato de Gustavo",
     "pessoa": "voce"
+  }
+];
+
+const relacionamentos = [
+  {
+    "tipo": "relacionamento",
+    "de": "voce",
+    "para": "darla",
+    "estado": "atual",
+    "descricao": "Noivado",
+    "marcos": [
+      {
+        "quando": "2019",
+        "texto": "Se conheceram."
+      },
+      {
+        "quando": "29 de outubro de 2022",
+        "texto": "[[voce|Gustavo]] pediu [[darla|Darla]] em namoro."
+      },
+      {
+        "quando": "2025",
+        "texto": "[[darla|Darla]] pediu [[voce|Gustavo]] em noivado."
+      }
+    ],
+    "aniversario": "29 de outubro"
   }
 ];
 
